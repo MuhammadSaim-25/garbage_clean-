@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "SanitationReport": {
+      "title": "Sanitation Report",
+      "description": "Public citizen-submitted sanitation issue in Karachi with live status tracking and geographic coordinates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Solid Waste",
+            "Open Manhole",
+            "Sewerage Overflow",
+            "Blocked Storm Drain",
+            "Illegal Dumping",
+            "Street Sweeping"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Reported", "Verified", "Dispatched", "Resolved"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "district": {
+          "type": "string",
+          "enum": ["South", "East", "Central", "West", "Korangi", "Malir", "Keamari"]
+        },
+        "neighborhood": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "landmark": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "upvotes": { "type": "number" },
+        "mapX": { "type": "number" },
+        "mapY": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "assignedCrew": { "type": "string", "maxLength": 80 },
+        "assignedVehicle": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "description",
+        "category",
+        "status",
+        "severity",
+        "district",
+        "neighborhood",
+        "landmark",
+        "reporterName",
+        "upvotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReportComment": {
+      "title": "Report Comment",
+      "description": "Community or field crew verification update attached to a sanitation report.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "maxLength": 60 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "author", "text", "createdAt"]
+    },
+    "ReportHistoryEntry": {
+      "title": "Report History Entry",
+      "description": "Immutable status transition audit entry on a sanitation report.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": {
+          "type": "string",
+          "enum": ["Reported", "Verified", "Dispatched", "Resolved"]
+        },
+        "note": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "status", "note", "timestamp"]
+    },
+    "CleanupDrive": {
+      "title": "Cleanup Drive",
+      "description": "Scheduled community cleanup event across Karachi districts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "district": {
+          "type": "string",
+          "enum": ["South", "East", "Central", "West", "Korangi", "Malir", "Keamari"]
+        },
+        "location": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 40 },
+        "organizer": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "targetVolunteers": { "type": "number" },
+        "volunteersCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "district",
+        "location",
+        "date",
+        "time",
+        "organizer",
+        "description",
+        "targetVolunteers",
+        "volunteersCount",
+        "createdAt"
+      ]
+    },
+    "FeedbackMessage": {
+      "title": "Feedback Message",
+      "description": "Private resident feedback message sent to Saaf Karachi coordinators.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "subject", "message", "resolved", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Public-safe civic account summary without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "district": {
+          "type": "string",
+          "enum": ["South", "East", "Central", "West", "Korangi", "Malir", "Keamari"]
+        },
+        "role": { "type": "string", "enum": ["citizen", "employee", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "district", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Info",
+      "description": "Isolated PII record for a user account (owner or admin only).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "VolunteerRecord": {
+      "title": "Volunteer Record",
+      "description": "Public volunteer activity summary without phone or email PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": {
+          "type": "string",
+          "enum": ["South", "East", "Central", "West", "Korangi", "Malir", "Keamari"]
+        },
+        "neighborhood": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": {
+          "type": "string",
+          "enum": ["Team Lead", "Field Volunteer", "Coordinator", "Youth Ambassador", "Equipment Lead"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Scheduled", "Completed"]
+        },
+        "drivesJoined": { "type": "number" },
+        "hoursContributed": { "type": "number" },
+        "bagsCollected": { "type": "number" },
+        "assignedDrive": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "name",
+        "district",
+        "neighborhood",
+        "role",
+        "status",
+        "drivesJoined",
+        "hoursContributed",
+        "bagsCollected",
+        "assignedDrive",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SanitationReport" },
+      "description": "Public sanitation reports submitted across Karachi districts."
+    },
+    "/reports/{reportId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ReportComment" },
+      "description": "Community and field crew updates on a sanitation report."
+    },
+    "/reports/{reportId}/history/{entryId}": {
+      "schema": { "$ref": "#/entities/ReportHistoryEntry" },
+      "description": "Status history timeline for a sanitation report."
+    },
+    "/drives/{driveId}": {
+      "schema": { "$ref": "#/entities/CleanupDrive" },
+      "description": "Scheduled neighborhood cleanup drives."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": { "$ref": "#/entities/VolunteerRecord" },
+      "description": "Public volunteer activity summaries (PII omitted)."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackMessage" },
+      "description": "Private feedback messages readable only by owner or admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe user summary and role record."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner/admin-only private PII document."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Trusted admin UID allowlist managed out-of-band."
+    },
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Startup Firestore connectivity probe."
+    }
+  }
+}

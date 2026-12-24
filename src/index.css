@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--sk-canvas);
+  --color-surface: var(--sk-surface);
+  --color-surface-muted: var(--sk-surface-muted);
+  --color-border-hairline: var(--sk-border);
+  --color-ink: var(--sk-ink);
+  --color-ink-muted: var(--sk-ink-muted);
+  --color-ink-subtle: var(--sk-ink-subtle);
+
+  --color-civic: var(--sk-accent);
+  --color-civic-hover: var(--sk-accent-hover);
+  --color-civic-soft: var(--sk-accent-soft);
+  --color-sandstone: var(--sk-teal);
+}
+
+:root {
+  /* Karachi Terracotta & Sandstone (Light Default) */
+  --sk-canvas: #f8f6f2;
+  --sk-surface: #ffffff;
+  --sk-surface-muted: #f0ece4;
+  --sk-border: #dfd9cd;
+  --sk-ink: #18181b;
+  --sk-ink-muted: #52525b;
+  --sk-ink-subtle: #71717a;
+
+  --sk-accent: #c2410c;
+  --sk-accent-hover: #9a3412;
+  --sk-accent-soft: #fff1eb;
+  --sk-teal: #0f766e;
+}
+
+.dark {
+  /* Obsidian Slate & Amber (Dark Mode) */
+  --sk-canvas: #101013;
+  --sk-surface: #18181c;
+  --color-surface-elevated: #202026;
+  --sk-surface-muted: #222228;
+  --sk-border: #303038;
+  --sk-ink: #f4f4f5;
+  --sk-ink-muted: #a8a8b3;
+  --sk-ink-subtle: #82828f;
+
+  --sk-accent: #f97316;
+  --sk-accent-hover: #ea580c;
+  --sk-accent-soft: #2f1b10;
+  --sk-teal: #2dd4bf;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--sk-canvas);
+    color: var(--sk-ink);
+  }
+
+  body {
+    background-color: var(--sk-canvas);
+    color: var(--sk-ink);
+    font-family: var(--font-sans);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  button,
+  nav {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--sk-accent) 22%, transparent);
+    color: var(--sk-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.balance-text {
+  text-wrap: balance;
+}

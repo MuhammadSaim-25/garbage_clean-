@@ -1,0 +1,403 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'saim.yousuf25@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isEmployee() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'employee')
+      );
+    }
+
+    function isValidDistrict(d) {
+      return d in ['South', 'East', 'Central', 'West', 'Korangi', 'Malir', 'Keamari'];
+    }
+
+    function isValidCategory(c) {
+      return c in [
+        'Solid Waste',
+        'Open Manhole',
+        'Sewerage Overflow',
+        'Blocked Storm Drain',
+        'Illegal Dumping',
+        'Street Sweeping'
+      ];
+    }
+
+    function isValidStatus(s) {
+      return s in ['Reported', 'Verified', 'Dispatched', 'Resolved'];
+    }
+
+    function isValidSeverity(s) {
+      return s in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidOptionalCoord(val, minVal, maxVal) {
+      return (val == null) || (val is number && val >= minVal && val <= maxVal);
+    }
+
+    function isValidOptionalStr(val, maxLen) {
+      return (val == null) || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'description', 'category', 'status',
+          'severity', 'district', 'neighborhood', 'landmark', 'reporterName',
+          'upvotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'description', 'category', 'status',
+          'severity', 'district', 'neighborhood', 'landmark', 'reporterName',
+          'upvotes', 'mapX', 'mapY', 'lat', 'lng',
+          'assignedCrew', 'assignedVehicle', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1500 &&
+        isValidCategory(data.category) &&
+        isValidStatus(data.status) &&
+        isValidSeverity(data.severity) &&
+        isValidDistrict(data.district) &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 100 &&
+        data.landmark is string && data.landmark.size() >= 1 && data.landmark.size() <= 160 &&
+        data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+        data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 1000000 &&
+        isValidOptionalCoord(data.get('mapX', null), 0, 100) &&
+        isValidOptionalCoord(data.get('mapY', null), 0, 100) &&
+        isValidOptionalCoord(data.get('lat', null), 24.5, 25.6) &&
+        isValidOptionalCoord(data.get('lng', null), 66.5, 67.6) &&
+        isValidOptionalStr(data.get('assignedCrew', null), 80) &&
+        isValidOptionalStr(data.get('assignedVehicle', null), 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['authorUid', 'author', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['authorUid', 'author', 'role', 'text', 'createdAt']) &&
+        isValidId(data.authorUid) &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+        isValidOptionalStr(data.get('role', null), 60) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.keys().hasAll(['actorUid', 'status', 'note', 'timestamp']) &&
+        data.keys().hasOnly(['actorUid', 'status', 'note', 'timestamp']) &&
+        isValidId(data.actorUid) &&
+        isValidStatus(data.status) &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 300 &&
+        data.timestamp is timestamp;
+    }
+
+    function isValidDrive(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'district', 'location', 'date', 'time',
+          'organizer', 'description', 'targetVolunteers', 'volunteersCount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'district', 'location', 'date', 'time',
+          'organizer', 'description', 'targetVolunteers', 'volunteersCount', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        isValidDistrict(data.district) &&
+        data.location is string && data.location.size() >= 3 && data.location.size() <= 160 &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+        data.time is string && data.time.size() >= 1 && data.time.size() <= 40 &&
+        data.organizer is string && data.organizer.size() >= 2 && data.organizer.size() <= 80 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 800 &&
+        data.targetVolunteers is number && data.targetVolunteers >= 1 && data.targetVolunteers <= 5000 &&
+        data.volunteersCount is number && data.volunteersCount >= 0 && data.volunteersCount <= 5000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVolunteer(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'name', 'district', 'neighborhood', 'role', 'status',
+          'drivesJoined', 'hoursContributed', 'bagsCollected', 'assignedDrive', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'name', 'district', 'neighborhood', 'role', 'status',
+          'drivesJoined', 'hoursContributed', 'bagsCollected', 'assignedDrive', 'createdAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        isValidDistrict(data.district) &&
+        data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 100 &&
+        data.role in ['Team Lead', 'Field Volunteer', 'Coordinator', 'Youth Ambassador', 'Equipment Lead'] &&
+        data.status in ['Active', 'Scheduled', 'Completed'] &&
+        data.drivesJoined is number && data.drivesJoined >= 0 && data.drivesJoined <= 1000 &&
+        data.hoursContributed is number && data.hoursContributed >= 0 && data.hoursContributed <= 10000 &&
+        data.bagsCollected is number && data.bagsCollected >= 0 && data.bagsCollected <= 100000 &&
+        data.assignedDrive is string && data.assignedDrive.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['ownerUid', 'name', 'subject', 'message', 'resolved', 'createdAt']) &&
+        data.keys().hasOnly(['ownerUid', 'name', 'subject', 'message', 'resolved', 'createdAt']) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+        data.resolved is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'district', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'district', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidDistrict(data.district) &&
+        data.role in ['citizen', 'employee', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['email', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Public civic sanitation reports (no PII stored here)
+    match /reports/{reportId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().id == reportId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (incoming().status == 'Reported' && incoming().upvotes == 0));
+
+      allow update: if isSignedIn() &&
+        isValidReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Admin full control including reopening Resolved reports
+          isAdmin() ||
+          // Terminal state lock for all non-admins
+          (existing().status != 'Resolved' && (
+            // Community upvote (+/- 1 only)
+            (incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt']) &&
+              (incoming().upvotes == existing().upvotes + 1 || incoming().upvotes == existing().upvotes - 1)) ||
+            // Employee dispatch / status progression
+            (isEmployee() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedCrew', 'assignedVehicle', 'updatedAt'])) ||
+            // Report owner editing details without changing status or votes
+            (existing().ownerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'description', 'category', 'severity', 'district', 'neighborhood', 'landmark', 'mapX', 'mapY', 'lat', 'lng', 'updatedAt'
+              ]))
+          ))
+        );
+
+      allow delete: if isSignedIn() && (
+        isAdmin() ||
+        (existing().ownerUid == request.auth.uid && existing().status != 'Resolved')
+      );
+
+      match /comments/{commentId} {
+        allow get, list: if true;
+
+        allow create: if isSignedIn() &&
+          isValidId(commentId) &&
+          exists(/databases/$(database)/documents/reports/$(reportId)) &&
+          isValidComment(incoming()) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && (isAdmin() || existing().authorUid == request.auth.uid);
+      }
+
+      match /history/{entryId} {
+        allow get, list: if true;
+
+        allow create: if isSignedIn() &&
+          isValidId(entryId) &&
+          exists(/databases/$(database)/documents/reports/$(reportId)) &&
+          isValidHistoryEntry(incoming()) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().timestamp == request.time &&
+          (isAdmin() || isEmployee() || incoming().status == 'Reported');
+
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Public cleanup drives (no PII stored here)
+    match /drives/{driveId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(driveId) &&
+        isValidDrive(incoming()) &&
+        incoming().id == driveId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().volunteersCount == 1);
+
+      allow update: if isSignedIn() &&
+        isValidDrive(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['volunteersCount']) &&
+            (incoming().volunteersCount == existing().volunteersCount + 1 ||
+             incoming().volunteersCount == existing().volunteersCount - 1)) ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'location', 'date', 'time', 'description', 'targetVolunteers']))
+        );
+
+      allow delete: if isSignedIn() && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    // Public volunteer activity summaries (no phone/email PII)
+    match /volunteers/{volunteerId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() &&
+        isValidId(volunteerId) &&
+        isValidVolunteer(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidVolunteer(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || isEmployee() || existing().ownerUid == request.auth.uid);
+
+      allow delete: if isSignedIn() && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    // Private resident feedback (owner or admin only)
+    match /feedback/{feedbackId} {
+      allow get, list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().resolved == false &&
+        incoming().createdAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidFeedback(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['resolved']);
+
+      allow delete: if isAdmin();
+    }
+
+    // User profile & role records (no enumeration for non-admins)
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'citizen' || (isAdmin() && incoming().role == 'admin'));
+
+      allow update: if isSignedIn() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'district', 'updatedAt']))
+        );
+
+      allow delete: if isAdmin();
+
+      // Strictly isolated PII subcollection
+      match /private/info {
+        allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin();
+
+        allow create, update: if isSignedIn() &&
+          isOwner(userId) &&
+          isValidUserPrivateInfo(incoming()) &&
+          incoming().updatedAt == request.time;
+
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Out-of-band managed admin allowlist
+    match /admins/{userId} {
+      allow read, write: if false;
+    }
+
+    // Startup connectivity check document
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+  }
+}

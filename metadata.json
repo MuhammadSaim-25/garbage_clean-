@@ -1,0 +1,6 @@
+{
+  "name": "Saaf Karachi",
+  "description": "Citizen-powered sanitation reporting, district cleanup tracking, and volunteer drives across Karachi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
